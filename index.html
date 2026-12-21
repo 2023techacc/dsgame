@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>주머니 대결</title>
+<meta name="claude:search" content="주머니 대결은 스택, 큐, 힙, 해시맵, 집합처럼 성격이 다른 주머니에 물건을 넣고 꺼내며 싸우는 턴제 로그라이크 게임입니다. 갈림길 지도를 따라 전투, 상점, 휴식, 이벤트를 거치며 적 주머니에 폭탄을 밀어 넣고 부위를 뜯어내 핵을 부숩니다. 버건디 가죽 테이블 위에 골렘, 뱀, 게, 기사, 미믹 서랍장, 거울 마녀가 그려진 게임 화면입니다. 덱빌딩 로그라이크와 비슷한 자료구조 퍼즐 전투.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#2a1418;--panel:#3b1d23;--deep:#1f0e11;--line:#6b3b40;--leather:#d0a274;--ink:#f6e9dc;--soft:#d6bfae;--acc:#4fd6e3;--bad:#ff6b4a;--good:#9bd76f;--gold:#f2c14e}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,button{font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400}
+button{font:inherit;font-family:Jua,"Noto Sans KR",sans-serif;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#app{max-width:1180px;margin:0 auto;padding:12px max(16px,3vw) 32px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:4px 0 12px;border-bottom:1px solid var(--line)}
+header h1{font-size:clamp(28px,5vw,40px);line-height:1.05;margin:0;color:var(--leather)}
+.floor{color:var(--soft);font-size:15px;font-family:Jua,sans-serif}
+.hp{margin-left:auto;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-family:Jua,sans-serif;font-size:19px}
+.bar{width:min(200px,36vw);height:14px;border-radius:8px;background:var(--deep);overflow:hidden;border:1px solid var(--line)}
+.bar b{display:block;height:100%;background:var(--bad)}
+.blk{color:var(--acc);font-size:16px}
+.gold{color:var(--gold)}
+.arena{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-top:14px}
+.side{background:var(--panel);border-radius:18px;padding:14px;border:1px solid var(--line)}
+.enemy{display:grid;grid-template-columns:170px minmax(0,1fr);gap:16px;align-items:center}
+@media(max-width:640px){.enemy{grid-template-columns:minmax(0,1fr)}.sprite{max-width:140px;margin:0 auto}}
+.sprite svg{width:100%;height:auto;display:block}
+.ename{font-family:Jua,sans-serif;font-size:26px;line-height:1.1;margin:0 0 2px}
+.ename small{font-size:15px;color:var(--bad);margin-left:8px}
+.hint{color:var(--soft);font-size:14px;margin:0 0 10px}
+.prow{display:flex;flex-wrap:wrap;gap:12px}
+.pouch{background:var(--deep);border:2px dashed var(--leather);border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:8px;min-width:150px;flex:1 1 170px;max-width:380px;transition:border-color .15s,box-shadow .15s}
+.pouch.drop{border-style:solid;border-color:var(--acc);box-shadow:0 0 0 3px rgba(79,214,227,.25);cursor:pointer}
+.ph{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+.ph b{font-family:Jua,sans-serif;font-weight:400;font-size:18px;color:var(--leather)}
+.ph small{color:var(--soft);font-size:13px}
+.slots{display:flex;gap:6px}
+.slots.v{flex-direction:column;align-items:stretch}
+.slots.h{flex-wrap:wrap}
+.flow{font-size:13px;color:var(--soft)}
+.nxt{font-size:13px;color:var(--ink);background:rgba(255,255,255,.05);border-radius:8px;padding:4px 8px}
+.nxt em{font-style:normal;color:var(--acc)}
+.tile{--c:#888;position:relative;display:flex;align-items:center;gap:6px;padding:4px 8px 4px 4px;min-height:44px;border-radius:10px;border:2px solid transparent;background:color-mix(in srgb,var(--c) 22%,#1b0c0f);text-align:left;font-size:14px;line-height:1.15;color:var(--ink)}
+.slots.h .tile{flex:1 1 92px}
+.tile svg{width:30px;height:30px;flex:none}
+.tile .nm{font-family:Jua,sans-serif;font-size:15px}
+.tile .pp{display:flex;gap:2px;margin-top:2px}
+.tile .pp i{width:7px;height:7px;border-radius:50%;background:var(--ink)}
+.tile .w{position:absolute;right:5px;top:3px;font-size:12px;color:var(--soft)}
+.tile.acc{border-color:var(--acc)}
+.tile.sel{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 30%,#1b0c0f);transform:translateY(-2px)}
+.tile.empty{background:transparent;border:2px dashed #4b2a2f;justify-content:center;color:#7d5a5e}
+.tile.hid{--c:#555;color:var(--soft)}
+.tile.foe{box-shadow:inset 0 0 0 1px rgba(255,107,74,.6)}
+.btns{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.btn{min-height:44px;padding:6px 14px;border-radius:12px;border:none;background:var(--leather);color:var(--deep);font-size:17px}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.go{background:var(--acc);color:var(--deep)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.mid{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--deep);border-radius:18px;padding:12px 14px;border:1px solid var(--line)}
+@media(max-width:640px){.mid{grid-template-columns:minmax(0,1fr)}}
+.hand{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.hand>span{font-family:Jua,sans-serif;font-size:18px;color:var(--leather);margin-right:4px}
+.hand .tile{min-width:110px}
+.ap{display:flex;gap:6px;align-items:center;font-family:Jua,sans-serif;font-size:18px}
+.ap i{width:18px;height:18px;border-radius:50%;background:var(--acc)}
+.ap i.off{background:#3d2a2e}
+.info{grid-column:1/-1;font-size:14px;color:var(--soft);min-height:21px}
+.info b{color:var(--ink)}
+.log{font-size:14px;color:var(--soft);margin:0;padding:0 0 0 18px;max-height:170px;overflow:auto}
+.log li:first-child{color:var(--ink)}
+.grid2{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:14px}
+@media(max-width:800px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.cab{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.drawer{border:2px solid #6b4a32;border-radius:10px;padding:4px;background:#2c1a12;display:flex;flex-direction:column;gap:3px}
+.drawer.nd{border-color:var(--acc)}
+.drawer small{font-size:12px;color:var(--soft);display:flex;justify-content:space-between}
+.bag{display:flex;flex-wrap:wrap;gap:6px}
+.bag .tile{flex:0 1 120px}
+.bag .tile.used{opacity:.3}
+.center{text-align:center;padding:28px 0}
+.center h2{font-size:clamp(32px,6vw,50px);line-height:1.05;margin:0 0 10px;color:var(--leather)}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;max-width:900px;margin:20px auto;text-align:left}
+.opt{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:16px;text-align:left;min-height:104px;display:flex;flex-direction:column;gap:4px}
+.opt:hover:not(:disabled){border-color:var(--acc)}
+.opt:disabled{opacity:.45;cursor:not-allowed}
+.opt b{display:block;font-size:22px;color:var(--leather);font-weight:400}
+.opt span{font-family:"Noto Sans KR",sans-serif;font-size:14px;color:var(--soft)}
+.opt .price{color:var(--gold);font-family:Jua,sans-serif;font-size:17px}
+.opt .tile{align-self:flex-start}
+details.rules{margin-top:14px;background:var(--panel);border-radius:14px;padding:10px 14px;border:1px solid var(--line)}
+details.rules summary{cursor:pointer;font-family:Jua,sans-serif;font-size:18px;color:var(--leather);min-height:32px}
+details.rules li{margin:3px 0;font-size:15px}
+.path{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin:10px 0 4px}
+.path i{font-style:normal;font-family:Jua,sans-serif;padding:4px 10px;border-radius:99px;border:1px solid var(--line);color:var(--soft);font-size:15px}
+.path i.done{opacity:.45}
+.path i.now{background:var(--acc);color:var(--deep);border-color:var(--acc)}
+.path i.boss{border-color:var(--bad);color:var(--bad)}
+.path i.boss.now{background:var(--bad);color:var(--deep)}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:center;padding:24px 0}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+.hero h2{font-size:clamp(40px,8vw,64px);line-height:1.02;margin:0 0 12px;color:var(--leather)}
+.hero p{max-width:60ch;color:var(--soft);margin:0 0 12px}
+.hero svg{width:100%;height:auto;display:block}
+.hit{animation:hit .35s}
+@keyframes hit{0%,100%{transform:none}30%{transform:translateX(-5px)}60%{transform:translateX(5px)}}
+@media(prefers-reduced-motion:reduce){.hit{animation:none}.tile.sel{transform:none}.pouch{transition:none}}
+.note{font-size:13px;color:var(--soft)}
+</style>
+</head>
+<body>
+<div id="app"><header><h1>주머니 대결</h1></header><p class="note">불러오는 중…</p></div>
+<script>
+{
+const D={
+ bomb:{n:'폭탄',k:'f',w:3,el:'불',c:'#e0533d',p:8,d:'적 주머니에서 배출되면 다음 노출 부위 내구 -2. 내 주머니에서 배출되면 나에게 6 피해. 라운드 끝에 손에 있으면 터져서 6 피해.'},
+ bigbomb:{n:'대형 폭탄',k:'f',w:5,el:'불',c:'#ff3d2e',p:15,d:'적 주머니에서 배출되면 다음 노출 부위 내구 -3. 내 주머니에서 배출되거나 라운드 끝에 손에 있으면 나에게 9 피해.'},
+ poison:{n:'독병',k:'f',w:2,el:'독',c:'#8e5bd1',p:6,d:'적 주머니에서 배출되면 다음 노출 부위 내구 -1. 내 주머니에서 배출되면 나에게 3 피해.'},
+ rock:{n:'돌멩이',k:'f',w:2,el:'쇠',c:'#8a8178',p:3,d:'배출돼도 아무 일 없음. 적 스택 위나 큐 앞쪽에 끼워 공격을 한 턴 미뤄요.'},
+ shield:{n:'방패',k:'f',w:2,el:'쇠',c:'#5b8fd1',p:6,d:'내 주머니에서 배출되면 방어 +5 (다음 적 배출을 막음).'},
+ herb:{n:'약초',k:'f',w:1,el:'물',c:'#6dbb5a',p:6,d:'내 주머니에서 배출되면 체력 +5. 적에게 넣으면 노출 부위 내구 +1.'},
+ goo:{n:'끈적이',k:'f',w:0,el:'물',c:'#c6c24a',sticky:1,d:'배출되지 않고 주머니 입구를 막아요. 꺼내려면 행동력 2. 전투가 끝나도 남아요.'},
+ venom:{n:'독액',k:'f',w:1,el:'독',c:'#a36ad6',d:'적이 넣은 독. 내 주머니에서 배출되면 나에게 3 피해.'},
+ fist:{n:'주먹',k:'p',w:4,el:'쇠',c:'#9c7a5c',dur:1,atk:5},
+ armor:{n:'돌갑옷',k:'p',w:3,el:'쇠',c:'#7d7268',dur:2,guard:4},
+ fang:{n:'송곳니',k:'p',w:3,el:'독',c:'#5a9a6e',dur:2,atk:4},
+ body:{n:'몸통',k:'p',w:2,el:'물',c:'#4f8a5e',dur:1,guard:2},
+ tail:{n:'독꼬리',k:'p',w:2,el:'독',c:'#7a5fa8',dur:1,inj:'venom'},
+ claw:{n:'집게',k:'p',w:6,el:'쇠',c:'#d06a4a',dur:1,atk:4},
+ shell:{n:'등껍질',k:'p',w:2,el:'쇠',c:'#a0523c',dur:2,guard:4},
+ bubble:{n:'거품샘',k:'p',w:2,el:'물',c:'#7ec2d6',dur:1,inj:'goo'},
+ kshield:{n:'기사 방패',k:'p',w:3,el:'쇠',c:'#6f88b0',dur:2,guard:5},
+ brick:{n:'벽돌',k:'p',w:3,el:'쇠',c:'#b0644a',dur:1,atk:3},
+ breath:{n:'숨 고르기',k:'p',w:1,el:'물',c:'#8fa3b8',dur:1,guard:2},
+ slash:{n:'베기',k:'p',w:3,el:'쇠',c:'#b9c3cf',dur:1,atk:4},
+ thrust:{n:'찌르기',k:'p',w:4,el:'쇠',c:'#dfe6ee',dur:1,atk:6},
+ tongue:{n:'화염 혀',k:'p',w:4,el:'불',c:'#e2703a',dur:2,atk:6},
+ spit:{n:'침샘',k:'p',w:2,el:'물',c:'#b7b04a',dur:1,inj:'goo'},
+ tooth:{n:'이빨',k:'p',w:3,el:'쇠',c:'#cfc6b4',dur:1,atk:4},
+ shard:{n:'거울 조각',k:'p',w:3,el:'쇠',c:'#bfe3ee',dur:1,atk:5},
+ hex:{n:'저주',k:'p',w:2,el:'독',c:'#9b4fb8',dur:1,inj:'venom'},
+ veil:{n:'장막',k:'p',w:2,el:'물',c:'#7a8fd6',dur:2,guard:3},
+ core:{n:'핵',k:'c',w:1,el:'',c:'#ff4f7a',d:'적의 핵. 내구가 0이 되면 승리.'}
+};
+for(const f of Object.values(D)){if(f.k!=='p')continue;
+ const foe=f.atk?`배출되면 나에게 ${f.atk} 피해`:f.inj?`배출되면 내 주머니에 ${f.inj==='goo'?'끈적이':'독액'}를 넣음`:'공격하지 않음';
+ const mine=f.atk?`적 노출 부위 내구 -${f.atk>=6?2:1}`:f.guard?`방어 +${f.guard}`:f.inj==='goo'?'체력 +2':'적 노출 부위 내구 -1';
+ f.d=`적 부위: ${foe}. 내 주머니에서 배출되면 ${mine}.`;}
+const SHOP=['bomb','bigbomb','poison','rock','shield','herb'];
+const G={
+ bomb:'<circle cx="14" cy="17" r="9" fill="#2b2b2b"/><circle cx="11" cy="14" r="2.5" fill="#666"/><path d="M19 9l4-4" stroke="#c9a36a" stroke-width="2"/><circle cx="24" cy="4" r="2.5" fill="#ffd34a"/>',
+ bigbomb:'<circle cx="14" cy="16" r="11" fill="#1d1d1d"/><circle cx="10" cy="12" r="3" fill="#555"/><path d="M14 16h0" stroke="#ff3d2e" stroke-width="6" stroke-linecap="round"/><path d="M21 7l4-4" stroke="#c9a36a" stroke-width="2"/><circle cx="25.5" cy="3" r="2.5" fill="#ffd34a"/>',
+ poison:'<path d="M11 3h6v6l6 12a3 3 0 0 1-3 5H8a3 3 0 0 1-3-5l6-12z" fill="#d9c8f2"/><path d="M8 17h12l3 5a3 3 0 0 1-3 4H8a3 3 0 0 1-3-4z" fill="#8e5bd1"/>',
+ rock:'<path d="M4 19l4-10 9-4 7 7-2 10-11 2z" fill="#a39a90"/><path d="M8 9l9-4 7 7-8 1z" fill="#c2b9ae"/>',
+ shield:'<path d="M14 2l10 4v7c0 7-5 11-10 13C9 24 4 20 4 13V6z" fill="#5b8fd1"/><path d="M14 2v24C9 24 4 20 4 13V6z" fill="#7eaee6"/>',
+ herb:'<path d="M5 23C5 11 13 5 24 4c0 11-7 19-19 19z" fill="#6dbb5a"/><path d="M5 23L18 10" stroke="#2f6b25" stroke-width="2"/>',
+ goo:'<path d="M3 14c0-6 5-10 11-10s11 4 11 10c0 3-2 4-3 7s-3 4-4 1-2-3-4 0-4 3-5 0-1-3-3-4-3-2-3-4z" fill="#c6c24a"/><circle cx="10" cy="11" r="2" fill="#fff8"/>',
+ venom:'<path d="M14 3c5 7 8 11 8 15a8 8 0 0 1-16 0c0-4 3-8 8-15z" fill="#a36ad6"/><circle cx="11" cy="18" r="2" fill="#fff6"/>',
+ fist:'<rect x="5" y="7" width="18" height="15" rx="5" fill="#c49a74"/><path d="M10 7v7M15 7v7M20 8v6" stroke="#8a6646" stroke-width="2"/>',
+ armor:'<rect x="4" y="5" width="20" height="18" rx="4" fill="#958a7f"/><rect x="4" y="5" width="20" height="6" rx="3" fill="#b0a598"/><circle cx="8" cy="17" r="1.6" fill="#5e554d"/><circle cx="20" cy="17" r="1.6" fill="#5e554d"/>',
+ fang:'<path d="M6 4h16L14 26z" fill="#eef2e6"/><path d="M14 4h8L14 26z" fill="#c9d1bd"/>',
+ body:'<ellipse cx="14" cy="14" rx="11" ry="8" fill="#4f8a5e"/><path d="M6 14h16M9 10h10M9 18h10" stroke="#7fbf8e" stroke-width="1.5"/>',
+ tail:'<path d="M4 22c8 0 14-6 16-16l4 6c-3 9-10 13-20 13z" fill="#7a5fa8"/><path d="M20 6l5-2-1 5z" fill="#d9c8f2"/>',
+ claw:'<path d="M4 20c0-9 6-15 14-15 4 0 7 2 7 5l-8 3 8 3c-1 6-7 9-13 9-5 0-8-2-8-5z" fill="#d06a4a"/><path d="M17 13l8-3" stroke="#7a2f1e" stroke-width="2"/>',
+ shell:'<path d="M3 20c0-9 5-15 11-15s11 6 11 15z" fill="#a0523c"/><path d="M8 20c0-6 3-11 6-11s6 5 6 11M14 9v11" stroke="#d98a6a" stroke-width="1.5" fill="none"/>',
+ bubble:'<circle cx="10" cy="17" r="7" fill="#7ec2d6" fill-opacity=".8"/><circle cx="20" cy="9" r="5" fill="#a8dbe8" fill-opacity=".8"/><circle cx="8" cy="14" r="2" fill="#fff"/>',
+ kshield:'<path d="M5 4h18v9c0 7-5 11-9 13-4-2-9-6-9-13z" fill="#6f88b0"/><path d="M14 4v22M5 12h18" stroke="#d8e2f0" stroke-width="2"/>',
+ slash:'<path d="M4 24L22 6l3-2-2 3L5 25z" fill="#dfe6ee"/><path d="M3 21l4 4" stroke="#8a6646" stroke-width="3"/>',
+ thrust:'<path d="M14 2l3 16h-6z" fill="#eef3f8"/><rect x="9" y="18" width="10" height="3" fill="#c9a36a"/><rect x="12.5" y="21" width="3" height="6" fill="#8a6646"/>',
+ tongue:'<path d="M14 2c2 6 9 8 9 15a9 9 0 0 1-18 0c0-5 4-7 5-11 2 3 3 4 4-4z" fill="#e2703a"/><path d="M14 12c2 3 5 4 5 8a5 5 0 0 1-10 0c0-3 3-4 5-8z" fill="#ffd34a"/>',
+ spit:'<circle cx="10" cy="15" r="7" fill="#b7b04a"/><circle cx="19" cy="10" r="5" fill="#d6cf6a"/><circle cx="20" cy="20" r="3.5" fill="#d6cf6a"/>',
+ tooth:'<path d="M5 6h18v6c0 6-3 13-5 13s-2-6-4-6-2 6-4 6-5-7-5-13z" fill="#efe9dc"/>',
+ shard:'<path d="M6 25L10 3l13 6-5 17z" fill="#bfe3ee"/><path d="M10 3l13 6-9 4z" fill="#eefaff"/>',
+ hex:'<circle cx="14" cy="14" r="10" fill="#3a1d4a" stroke="#9b4fb8" stroke-width="2"/><path d="M14 6l2.4 5.6 6 .4-4.6 3.9 1.5 5.9L14 18.6 8.7 21.8l1.5-5.9L5.6 12l6-.4z" fill="#c98be0"/>',
+ veil:'<path d="M4 4h20v4c-3 2-3 5 0 7s3 6 0 9H4c3-3 3-6 0-9s-3-5 0-7z" fill="#7a8fd6"/>',
+ core:'<path d="M14 2l10 12-10 12L4 14z" fill="#ff4f7a"/><path d="M14 2l10 12H4z" fill="#ff8fa9"/><circle cx="14" cy="14" r="3" fill="#fff"/>',
+ hid:'<rect x="5" y="5" width="18" height="18" rx="5" fill="#555"/><text x="14" y="19" text-anchor="middle" font-size="13" fill="#ccc" font-family="Jua">?</text>'
+};
+const PT={stack:'스택 주머니',queue:'큐 주머니',heap:'힙 주머니',hash:'서랍장',set:'거울 고리'};
+const KEYS=['불','물','독','쇠'];
+const SPR={
+ golem:'<svg viewBox="0 0 170 170"><ellipse cx="85" cy="160" rx="60" ry="8" fill="#0006"/><rect x="40" y="104" width="90" height="52" rx="14" fill="#6f655c"/><rect x="40" y="104" width="90" height="16" rx="8" fill="#8c8177"/><rect x="48" y="62" width="74" height="46" rx="12" fill="#7d7268"/><rect x="48" y="62" width="74" height="14" rx="7" fill="#998e83"/><rect x="58" y="22" width="54" height="44" rx="12" fill="#8c8177"/><rect x="66" y="38" width="12" height="8" rx="3" fill="#4fd6e3"/><rect x="92" y="38" width="12" height="8" rx="3" fill="#4fd6e3"/><rect x="14" y="70" width="30" height="40" rx="10" fill="#9c7a5c"/><rect x="126" y="70" width="30" height="40" rx="10" fill="#9c7a5c"/><path d="M85 128l7 8-7 8-7-8z" fill="#ff4f7a"/></svg>',
+ snake:'<svg viewBox="0 0 170 170"><ellipse cx="85" cy="160" rx="62" ry="8" fill="#0006"/><path d="M30 150c40 0 90-4 100-30s-60-20-70-46 40-40 60-40" fill="none" stroke="#3f7350" stroke-width="26" stroke-linecap="round"/><path d="M30 150c40 0 90-4 100-30s-60-20-70-46 40-40 60-40" fill="none" stroke="#5aa06c" stroke-width="14" stroke-linecap="round" stroke-dasharray="10 12"/><ellipse cx="128" cy="34" rx="22" ry="17" fill="#4f8a5e"/><circle cx="133" cy="28" r="4" fill="#ffd34a"/><path d="M148 38l14 2-8 4 8 4-14-2" fill="#e2703a"/><path d="M118 44l4 9 4-9z" fill="#eef2e6"/></svg>',
+ crab:'<svg viewBox="0 0 170 170"><ellipse cx="85" cy="158" rx="64" ry="8" fill="#0006"/><path d="M40 128l-18 22M56 134l-10 20M130 128l18 22M114 134l10 20" stroke="#7a2f1e" stroke-width="7" stroke-linecap="round"/><ellipse cx="85" cy="112" rx="56" ry="34" fill="#a0523c"/><path d="M40 108c10-26 80-26 90 0" stroke="#d98a6a" stroke-width="4" fill="none"/><path d="M14 70c0-24 16-38 34-38 10 0 16 6 16 12l-18 8 18 8c-4 14-16 22-30 22-12 0-20-4-20-12z" fill="#d06a4a"/><path d="M156 70c0-24-16-38-34-38-10 0-16 6-16 12l18 8-18 8c4 14 16 22 30 22 12 0 20-4 20-12z" fill="#d06a4a"/><path d="M70 84V66M100 84V66" stroke="#7a2f1e" stroke-width="4"/><circle cx="70" cy="62" r="7" fill="#fff"/><circle cx="100" cy="62" r="7" fill="#fff"/><circle cx="71" cy="62" r="3" fill="#2a1418"/><circle cx="101" cy="62" r="3" fill="#2a1418"/><path d="M85 114l6 7-6 7-6-7z" fill="#ff4f7a"/></svg>',
+ twins:'<svg viewBox="0 0 170 170"><ellipse cx="85" cy="160" rx="72" ry="8" fill="#0006"/><rect x="18" y="40" width="54" height="116" rx="8" fill="#7d7268"/><rect x="98" y="40" width="54" height="116" rx="8" fill="#6f655c"/><path d="M18 40l6-14h8l4 10 6-10h6l6 10 4-10h8l4 14z" fill="#998e83"/><path d="M98 40l6-14h8l4 10 6-10h6l6 10 4-10h8l4 14z" fill="#8c8177"/><rect x="34" y="62" width="22" height="12" rx="4" fill="#4fd6e3"/><rect x="114" y="62" width="22" height="12" rx="4" fill="#4fd6e3"/><rect x="38" y="120" width="14" height="36" rx="7" fill="#3a2a22"/><rect x="118" y="120" width="14" height="36" rx="7" fill="#3a2a22"/><path d="M45 92l6 7-6 7-6-7z" fill="#ff4f7a"/><path d="M72 96h26" stroke="#9c7a5c" stroke-width="6"/></svg>',
+ knight:'<svg viewBox="0 0 170 170"><ellipse cx="85" cy="160" rx="60" ry="8" fill="#0006"/><rect x="58" y="70" width="54" height="66" rx="12" fill="#8a96a8"/><rect x="62" y="136" width="18" height="22" rx="5" fill="#5d6878"/><rect x="90" y="136" width="18" height="22" rx="5" fill="#5d6878"/><path d="M60 34c0-16 50-16 50 0v32H60z" fill="#b9c3cf"/><rect x="66" y="44" width="38" height="7" rx="3" fill="#1f0e11"/><path d="M85 18c6-8 18-10 24-6-6 2-12 8-14 14z" fill="#ff6b4a"/><path d="M14 72h36v28c0 22-14 32-18 34-4-2-18-12-18-34z" fill="#6f88b0"/><path d="M32 72v62M14 92h36" stroke="#d8e2f0" stroke-width="4"/><path d="M128 22l6 96h-10z" fill="#eef3f8"/><rect x="118" y="116" width="26" height="6" rx="3" fill="#c9a36a"/><rect x="127" y="122" width="8" height="18" rx="3" fill="#8a6646"/></svg>',
+ mimic:'<svg viewBox="0 0 170 170"><ellipse cx="85" cy="160" rx="64" ry="8" fill="#0006"/><rect x="24" y="52" width="122" height="104" rx="10" fill="#6b4a32"/><rect x="34" y="66" width="48" height="38" rx="5" fill="#8a6342"/><rect x="88" y="66" width="48" height="38" rx="5" fill="#8a6342"/><rect x="34" y="110" width="48" height="38" rx="5" fill="#8a6342"/><rect x="88" y="110" width="48" height="38" rx="5" fill="#8a6342"/><circle cx="58" cy="85" r="3" fill="#e0c08a"/><circle cx="112" cy="85" r="3" fill="#e0c08a"/><circle cx="58" cy="129" r="3" fill="#e0c08a"/><circle cx="112" cy="129" r="3" fill="#e0c08a"/><path d="M18 52c10-30 124-30 134 0z" fill="#7d5639"/><path d="M28 52l8 10 8-10 8 10 8-10 8 10 8-10 8 10 8-10 8 10 8-10 8 10 8-10 8 10z" fill="#efe9dc"/><circle cx="62" cy="34" r="7" fill="#ffd34a"/><circle cx="108" cy="34" r="7" fill="#ffd34a"/><circle cx="62" cy="34" r="3" fill="#2a1418"/><circle cx="108" cy="34" r="3" fill="#2a1418"/></svg>',
+ witch:'<svg viewBox="0 0 170 170"><ellipse cx="85" cy="160" rx="60" ry="8" fill="#0006"/><circle cx="85" cy="84" r="62" fill="none" stroke="#bfe3ee" stroke-width="3" stroke-dasharray="6 8"/><path d="M50 158c4-40 14-64 35-64s31 24 35 64z" fill="#3a1d4a"/><path d="M62 158c3-30 10-50 23-50s20 20 23 50z" fill="#5a2d70"/><circle cx="85" cy="78" r="18" fill="#e8d6f0"/><path d="M52 66c10-4 20-34 33-52 13 18 23 48 33 52z" fill="#2a1338"/><rect x="50" y="62" width="70" height="8" rx="4" fill="#3a1d4a"/><circle cx="78" cy="78" r="3" fill="#7a2aa8"/><circle cx="92" cy="78" r="3" fill="#7a2aa8"/><path d="M24 70l12-6 4 14-12 4z" fill="#bfe3ee"/><path d="M134 100l12-4 2 14-12 2z" fill="#bfe3ee"/><path d="M130 40l10-2 2 12-10 2z" fill="#bfe3ee"/><path d="M85 122l6 7-6 7-6-7z" fill="#ff4f7a"/></svg>'
+};
+const EN={
+ golem:{name:'스택 골렘',gold:12,hint:'맨 위 부위가 매 라운드 행동해요. 맨 위가 갑옷이나 핵이면 주먹을 새로 쌓아요. 핵은 맨 밑에 있어요.'},
+ snake:{name:'큐 뱀',gold:12,hint:'맨 앞 부위가 행동한 뒤 맨 뒤로 돌아가요. 핵이 맨 앞에 올 때를 노리세요. 넣은 물건은 맨 뒤에 붙어요.'},
+ crab:{name:'힙 게',gold:12,hint:'가장 무거운 것이 먼저 배출돼요. 집게(무게 6)가 늘 위에 있고, 등껍질(2)이나 핵(1)이 맨 위로 드러나면 집게를 다시 키워요. 폭탄(3)은 등껍질보다 무거워서 집게 바로 아래로 떠올라요.'},
+ twins:{name:'쌍둥이 탑',elite:1,gold:24,hint:'엘리트. 스택 두 개가 각각 배출해요. 한쪽 탑이 텅 비면 남은 탑이 두 번씩 배출해요. 핵은 왼쪽 탑 밑에 있어요.'},
+ knight:{name:'방패 기사',elite:1,gold:24,hint:'엘리트. 스택은 방패와 핵, 큐는 쉬지 않는 검술이에요. 큐에 돌멩이를 끼우면 검술이 늦춰져요.'},
+ mimic:{name:'미믹 서랍장',boss:1,gold:40,hint:'보스. 서랍은 잠겨 있어 뜯을 수 없어요. 넣은 물건은 속성 서랍으로 가고, 이미 차 있으면 충돌해서 원래 것이 손으로 튀어나와요. 핵이 든 서랍에 넣으면 핵이 삼키며 내구 -1.'},
+ witch:{name:'거울 마녀',boss:1,gold:0,hint:'최종 보스. 거울 고리는 같은 종류를 하나만 담아요. 이미 있는 종류를 넣으면 반사돼 손으로 돌아오고, 폭탄은 그 자리에서 터져요. 바늘이 가리키는 것이 배출돼요.'}
+};
+const PATH=[['battle'],['battle','event'],['elite','shop'],['rest','event'],['boss'],['battle','shop'],['elite','rest'],['final']];
+const NODE={battle:'전투',elite:'엘리트',shop:'상점',rest:'휴식',event:'이벤트',boss:'보스',final:'최종 보스'};
+let S;
+const rnd=n=>Math.floor(Math.random()*n);
+const pick=a=>a[rnd(a.length)];
+const it=(d,dur)=>({d,dur:dur??D[d].dur??0,u:++S.uid});
+const df=t=>D[t.d];
+const isF=t=>df(t).k==='f';
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;};
+function mkEnemy(id){
+ const x=S.floor>=5?1:0,c=n=>it('core',n+x);
+ const P={
+  golem:()=>[{type:'stack',cap:6,items:[c(2),it('armor'),it('armor'),it('fist')]}],
+  snake:()=>[{type:'queue',cap:6,items:[it('fang'),it('body'),it('tail'),c(2),it('body')]}],
+  crab:()=>{const p={type:'heap',cap:6,items:[]};[it('shell'),it('claw'),c(3)].forEach(t=>ins(p,t));return[p];},
+  twins:()=>[{type:'stack',cap:5,items:[c(3),it('armor'),it('brick')]},{type:'stack',cap:5,items:[it('armor'),it('armor'),it('brick')]}],
+  knight:()=>[{type:'stack',cap:5,items:[c(2),it('armor'),it('kshield')]},{type:'queue',cap:5,items:[it('slash'),it('breath'),it('thrust')]}],
+  mimic:()=>{const s=[it('tongue'),it('spit'),it('tail'),it('tooth')];s[rnd(4)]=c(3);return[{type:'hash',slots:s,seen:[false,false,false,false],needle:0}];},
+  witch:()=>[{type:'set',cap:6,needle:0,items:[it('shard'),it('veil'),it('hex'),c(4)]}]
+ };
+ return{id,pouches:P[id]()};
+}
+function newRun(){
+ S={uid:0,screen:'map',floor:0,hp:40,maxHp:40,gold:10,pouches:[{type:'stack',cap:4,items:[]},{type:'queue',cap:4,items:[]},{type:'heap',cap:4,items:[]}],bag:['bomb','bomb','bomb','rock','rock','shield','shield','herb','herb','poison'],loaded:[],sel:null,info:'',b:null,enemy:null,seen:[],kills:0};
+ return S;
+}
+// pouch helpers
+const acc=p=>p.type==='hash'?p.slots[p.needle]:p.type==='set'?p.items[p.needle]:p.type==='stack'?p.items.at(-1):p.items[0];
+function rmAcc(p){if(p.type==='hash')p.slots[p.needle]=null;else if(p.type==='set'){p.items.splice(p.needle,1);if(p.needle>=p.items.length)p.needle=0;}else if(p.type==='stack')p.items.pop();else p.items.shift();}
+const full=p=>p.type==='hash'?false:p.items.length>=p.cap;
+const empty=p=>p.type==='hash'?p.slots.every(x=>!x):!p.items.length;
+function ins(p,t){if(full(p))return false;if(p.type==='heap'){let k=p.items.findIndex(x=>df(x).w<df(t).w);if(k<0)k=p.items.length;p.items.splice(k,0,t);}else p.items.push(t);return true;}
+const log=m=>{S.b.log.unshift(m);S.b.log.length=Math.min(S.b.log.length,60);};
+function hurt(n,src){const b=S.b,a=Math.min(b.block,n);b.block-=a;S.hp-=n-a;log(`${src}: ${n} 피해${a?` (방어 ${a})`:''}`);b.shake=1;}
+function heal(n,src){S.hp=Math.min(S.maxHp,S.hp+n);log(`${src}: 체력 +${n}`);}
+function target(p,off){
+ if(p.type==='hash'){const i=(p.needle+off)%4;p.seen[i]=true;return{t:p.slots[i],rm:()=>{p.slots[i]=null;}};}
+ if(p.type==='set'){const i=p.items.length?(p.needle+off)%p.items.length:0;return{t:p.items[i],rm:()=>{p.items.splice(i,1);if(p.needle>=p.items.length)p.needle=0;}};}
+ return{t:acc(p),rm:()=>rmAcc(p)};
+}
+function hitEnemy(p,k,src,off=0){
+ const{t,rm}=target(p,off);
+ if(!t){log(`${src}: 맞힐 대상이 없음`);return;}
+ if(isF(t)){rm();log(`${src}: ${df(t).n} 파괴`);return;}
+ t.dur-=k;
+ if(t.d==='core'){log(`${src}: 핵 내구 -${k} (남은 ${Math.max(0,t.dur)})`);if(t.dur<=0)S.b.won=1;return;}
+ if(t.dur<=0){rm();log(`${src}: ${df(t).n} 부서짐`);}else log(`${src}: ${df(t).n} 내구 -${k}`);
+}
+const foeTarget=()=>S.enemy.pouches.find(p=>target(p,0).t)||S.enemy.pouches[0];
+function feedMe(d,pref,src){
+ const ps=S.pouches,order=[...ps.filter(p=>p.type===pref),...ps.filter(p=>p.type!==pref)];
+ const p=order.find(p=>!full(p));
+ if(p){ins(p,it(d));log(`${src}: 내 ${PT[p.type]}에 ${D[d].n} 주입`);}
+ else if(d==='venom')hurt(3,src);
+ else log(`${src}: 주머니가 꽉 차서 튕겨남`);
+}
+function regen(p,t){
+ const id=S.enemy.id,src=`적 ${df(t).n}`;
+ if(id==='golem'&&!full(p)){p.items.push(it('fist'));log(`${src} 위에 주먹이 새로 쌓임`);return;}
+ if(id==='twins'&&!full(p)){p.items.push(it('brick'));log(`${src} 위에 벽돌이 새로 쌓임`);return;}
+ if(id==='snake'&&t.d==='core'&&!full(p)){p.items.push(it('body'));log('뱀의 핵이 고동치며 몸통이 자라남');return;}
+ if(id==='crab'&&!full(p)){ins(p,it('claw'));log('게가 집게를 다시 키움');return;}
+ if(id==='knight'&&t.d==='core'&&!full(p)){p.items.push(it('kshield'));log('기사가 방패를 다시 듦');return;}
+ if(id==='witch'&&t.d==='core'){const d=['shard','hex','veil'].find(d=>!p.items.some(x=>x.d===d));if(d&&!full(p)){p.items.push(it(d));log(`마녀가 ${D[d].n}을 다시 불러냄`);return;}}
+ log(`${src}: 공격 없음`);
+}
+function actPart(p,t){
+ const f=df(t),src=`적 ${f.n}`;
+ if(f.atk)hurt(f.atk,src);
+ else if(f.inj)feedMe(f.inj,f.inj==='goo'?'stack':'queue',src);
+ else regen(p,t);
+}
+function foeOut(p,t,off){
+ const src=`적 속의 ${df(t).n}`;
+ if(t.d==='bomb')hitEnemy(p,2,src+' 폭발',off);
+ else if(t.d==='bigbomb')hitEnemy(p,3,src+' 폭발',off);
+ else if(t.d==='poison')hitEnemy(p,1,src,off);
+ else if(t.d==='herb'){const q=target(p,off).t;if(q&&!isF(q)){q.dur++;log(`${src}: 적 ${df(q).n} 내구 +1`);}else log(`${src}: 효과 없음`);}
+ else log(`${src}: 소모됨`);
+}
+function pouchOut(p){
+ if(p.type==='hash'){
+  const i=p.needle,t=p.slots[i];p.seen[i]=true;
+  if(!t){p.slots[i]=it('tooth');log(`빈 ${KEYS[i]} 서랍에서 이빨이 자라남`);}
+  else if(isF(t)){p.slots[i]=null;foeOut(p,t,1);}
+  else actPart(p,t);
+  p.needle=(i+1)%4;return;
+ }
+ const t=acc(p);if(!t){log('적 주머니가 비어 있음');return;}
+ if(isF(t)){rmAcc(p);foeOut(p,t,0);return;}
+ if(p.type==='queue'){p.items.shift();p.items.push(t);}
+ if(p.type==='set')p.needle=(p.needle+1)%p.items.length;
+ actPart(p,t);
+}
+function enemyOut(){
+ const ps=S.enemy.pouches;
+ ps.forEach(p=>{
+  const twin=S.enemy.id==='twins'&&ps.some(q=>q!==p&&empty(q));
+  for(let k=0;k<(twin?2:1)&&!S.b.won&&S.hp>0;k++)pouchOut(p);
+ });
+}
+function myOut(p){
+ const t=acc(p);if(!t)return;
+ if(t.d==='goo'){log(`내 ${PT[p.type]}: 끈적이 때문에 막힘`);return;}
+ rmAcc(p);const f=df(t),src=`내 ${f.n}`;
+ if(t.d==='bomb')hurt(6,src+' 폭발');
+ else if(t.d==='bigbomb')hurt(9,src+' 폭발');
+ else if(t.d==='poison'||t.d==='venom')hurt(3,src);
+ else if(t.d==='shield'){S.b.block+=5;log(`${src}: 방어 +5`);}
+ else if(t.d==='herb')heal(5,src);
+ else if(f.inj==='goo')heal(2,src);
+ else if(f.guard){S.b.block+=f.guard;log(`${src}: 방어 +${f.guard}`);}
+ else if(f.atk)hitEnemy(foeTarget(),f.atk>=6?2:1,src);
+ else if(f.inj)hitEnemy(foeTarget(),1,src);
+ else log(`${src}: 아무 일 없음`);
+}
+function supply(){
+ const b=S.b;if(b.hand.length>=3)return;
+ const pool=b.reserve.length?b.reserve:S.bag.filter(d=>D[d].k==='f');
+ const k=rnd(pool.length),d=pool[k];
+ if(b.reserve.length)b.reserve.splice(k,1);
+ b.hand.push(it(d));log(`보급: ${D[d].n}이 손에 들어옴`);
+}
+function startRound(){const b=S.b;b.round++;b.ap=3;b.pulled=[];log(`— ${b.round}라운드 —`);supply();}
+function check(){
+ if(S.b.won){winBattle();return true;}
+ if(S.hp<=0){S.hp=0;S.screen='lose';saveBest();return true;}
+ return false;
+}
+function endTurn(){
+ const b=S.b;S.sel=null;
+ log('적 배출');enemyOut();if(check())return;
+ if(b.round>=18){hurt(b.round-16,'적의 격노');if(check())return;}
+ b.block=0;
+ for(const p of S.pouches){myOut(p);if(S.b.won)break;}
+ if(check())return;
+ const bm=b.hand.filter(t=>t.d==='bomb'||t.d==='bigbomb');
+ if(bm.length){b.hand=b.hand.filter(t=>!bm.includes(t));hurt(bm.reduce((s,t)=>s+(t.d==='bomb'?6:9),0),'손에 든 폭탄');}
+ if(check())return;
+ startRound();
+}
+// flow
+function enterNode(kind){
+ S.node=kind;S.sel=null;S.info='';
+ if(kind==='battle'||kind==='elite'||kind==='boss'||kind==='final'){
+  const pool=kind==='battle'?['golem','snake','crab']:kind==='elite'?['twins','knight']:kind==='boss'?['mimic']:['witch'];
+  const fresh=pool.filter(x=>!S.seen.includes(x));const id=pick(fresh.length?fresh:pool);S.seen.push(id);
+  S.enemy=mkEnemy(id);S.loaded=[];S.screen='prep';return;
+ }
+ if(kind==='shop'){
+  const items=shuffle([...SHOP]).slice(0,4).map(d=>({k:'item',d,price:D[d].p}));
+  S.shop=[...items,{k:'pouch',price:32},{k:'cap',price:24},{k:'clean',price:6},{k:'heal',price:10}];S.screen='shop';return;
+ }
+ if(kind==='rest'){S.screen='rest';S.thin=false;return;}
+ if(kind==='event'){S.event=pick(EVENTS);S.screen='event';}
+}
+function nextFloor(){
+ S.floor++;S.enemy=null;S.b=null;S.sel=null;S.info='';
+ if(S.floor>=PATH.length){S.screen='win';saveBest(true);return;}
+ S.screen='map';
+}
+function startBattle(){
+ const reserve=S.bag.filter((d,i)=>!S.loaded.includes(i)&&D[d].k==='f');
+ S.b={hand:[],ap:3,round:0,block:0,log:[],reserve,won:0,pulled:[]};
+ log(`${EN[S.enemy.id].name}이 나타났다`);
+ S.screen='battle';S.sel=null;startRound();
+}
+function winBattle(){
+ const b=S.b,loot=[],e=EN[S.enemy.id];
+ const keep=t=>{if(df(t).k==='p'){S.bag.push(t.d);loot.push(df(t).n);}};
+ b.hand.forEach(keep);
+ S.pouches.forEach(p=>{p.items.forEach(t=>{if(!df(t).sticky)keep(t);});p.items=p.items.filter(t=>df(t).sticky);});
+ S.kills++;S.gold+=e.gold;S.b=null;S.sel=null;
+ if(S.enemy.id==='witch'){nextFloor();return;}
+ const opts=shuffle([...SHOP]).slice(0,3).map(d=>({id:'item:'+d,t:D[d].n,s:D[d].d,d}));
+ const big=[];
+ if(e.elite||e.boss){
+  if(S.pouches.length<5)big.push({id:'pouch',t:'새 주머니',s:'무작위 종류(스택·큐·힙)의 용량 4 주머니를 얻어요.'});
+  big.push({id:'cap',t:'주머니 확장',s:'모든 주머니 용량 +1.'});
+  big.push({id:'maxhp',t:'단단한 몸',s:'최대 체력 +8, 체력 8 회복.'});
+ }
+ if(e.boss){S.maxHp+=6;S.hp=S.maxHp;}
+ S.rw={loot,gold:e.gold,items:opts,big,boss:!!e.boss,step:big.length?'big':'item'};S.screen='reward';
+}
+function applyUp(id){
+ if(id==='pouch')S.pouches.push({type:pick(['stack','queue','heap']),cap:4,items:[]});
+ if(id==='cap')S.pouches.forEach(p=>p.cap++);
+ if(id==='maxhp'){S.maxHp+=8;S.hp=Math.min(S.maxHp,S.hp+8);}
+}
+function reward(id){
+ if(S.rw.step==='big'){applyUp(id);S.rw.step='item';return;}
+ if(id.startsWith('item:'))S.bag.push(id.slice(5));
+ nextFloor();
+}
+function buy(i){
+ const o=S.shop[i];if(o.sold||S.gold<o.price)return;
+ if(o.k==='pouch'&&S.pouches.length>=5){S.info='주머니는 최대 5개예요.';return;}
+ S.gold-=o.price;
+ if(o.k==='item'){S.bag.push(o.d);o.sold=1;}
+ else if(o.k==='pouch'){applyUp('pouch');o.sold=1;}
+ else if(o.k==='cap'){applyUp('cap');o.sold=1;}
+ else if(o.k==='clean')S.pouches.forEach(p=>p.items=p.items.filter(t=>!df(t).sticky));
+ else if(o.k==='heal')S.hp=Math.min(S.maxHp,S.hp+10);
+}
+const EVENTS=[
+ {id:'cart',t:'버려진 수레',s:'길가에 뒤집힌 수레가 있어요. 짐이 흩어져 있네요.',o:[{id:'loot',t:'뒤져본다',s:'무작위 물건 2개를 소지품에 얻어요.'},{id:'leave',t:'지나간다',s:'아무 일도 없어요.'}]},
+ {id:'tailor',t:'떠돌이 재봉사',s:'"주머니라면 뭐든 손봐 드리지."',o:[{id:'sew',t:'용량 늘리기',s:'금화 15로 모든 주머니 용량 +1.',need:15},{id:'blood',t:'피로 값을 치른다',s:'체력 7을 잃고 새 주머니를 얻어요.'},{id:'leave',t:'사양한다',s:'아무 일도 없어요.'}]},
+ {id:'pool',t:'끈적한 웅덩이',s:'웅덩이 바닥에서 금화가 반짝여요. 손을 넣으면 끈적한 게 묻어날 것 같아요.',o:[{id:'dip',t:'손을 넣는다',s:'금화 +25. 무작위 주머니에 끈적이가 눌어붙어요.'},{id:'leave',t:'참는다',s:'아무 일도 없어요.'}]},
+ {id:'altar',t:'낡은 제단',s:'제단이 물건을 바치라고 속삭여요.',o:[{id:'offer',t:'물건 2개를 바친다',s:'소지품에서 무작위 2개를 잃고 최대 체력 +6, 체력 6 회복.'},{id:'leave',t:'무시한다',s:'아무 일도 없어요.'}]}
+];
+function eventPick(id){
+ if(id==='loot')S.bag.push(pick(SHOP),pick(SHOP));
+ if(id==='sew'){if(S.gold<15)return;S.gold-=15;applyUp('cap');}
+ if(id==='blood'){S.hp=Math.max(1,S.hp-7);if(S.pouches.length<5)applyUp('pouch');}
+ if(id==='dip'){S.gold+=25;const p=pick(S.pouches);if(!full(p))p.items.push(it('goo'));}
+ if(id==='offer'){for(let k=0;k<2&&S.bag.length>4;k++)S.bag.splice(rnd(S.bag.length),1);S.maxHp+=6;S.hp=Math.min(S.maxHp,S.hp+6);}
+ nextFloor();
+}
+function restPick(id){
+ if(id==='sleep'){S.hp=Math.min(S.maxHp,S.hp+Math.ceil(S.maxHp*.35));nextFloor();}
+ if(id==='thin')S.thin=true;
+}
+function thinOut(k){S.bag.splice(k,1);S.thin=false;nextFloor();}
+function loadBest(){try{return JSON.parse(localStorage.getItem('pouch-duel-best')||'null');}catch(e){return null;}}
+function saveBest(won){try{const b=loadBest()||{floor:0,wins:0};b.floor=Math.max(b.floor,Math.min(S.floor+1,PATH.length));if(won)b.wins++;localStorage.setItem('pouch-duel-best',JSON.stringify(b));}catch(e){}}
+// actions
+function doPut(side,i){
+ const b=S.b,t=b.hand[S.sel];if(!t)return;
+ if(b.ap<1){S.info='행동력이 부족해요.';return;}
+ const spend=()=>{b.hand.splice(b.hand.indexOf(t),1);S.sel=null;b.ap--;};
+ if(side==='me'){
+  const p=S.pouches[i];if(!ins(p,t)){S.info='주머니가 꽉 찼어요.';return;}
+  log(`넣기: ${df(t).n} → 내 ${PT[p.type]}`);spend();return;
+ }
+ const p=S.enemy.pouches[i];
+ if(p.type==='hash'){
+  const k=KEYS.indexOf(df(t).el);
+  if(k<0){S.info='이 물건은 서랍에 맞는 속성이 없어요.';return;}
+  const old=p.slots[k];p.seen[k]=true;spend();
+  if(old&&old.d==='core'){old.dur--;log(`넣기: ${df(t).n} → ${KEYS[k]} 서랍. 핵이 삼키며 내구 -1 (남은 ${Math.max(0,old.dur)})`);if(old.dur<=0)b.won=1;}
+  else{p.slots[k]=t;
+   if(!old)log(`넣기: ${df(t).n} → ${KEYS[k]} 서랍`);
+   else if(b.hand.length<3){b.hand.push(old);log(`충돌! ${KEYS[k]} 서랍의 ${df(old).n}이 손으로 튀어나옴`);}
+   else log(`충돌! ${df(old).n}이 튀어나와 바닥에 떨어짐`);}
+  check();return;
+ }
+ if(p.type==='set'&&p.items.some(x=>x.d===t.d)){
+  spend();
+  if(t.d==='bomb'||t.d==='bigbomb')hurt(t.d==='bomb'?6:9,`반사된 ${df(t).n}`);
+  else{b.hand.push(t);log(`반사! ${df(t).n}이 손으로 돌아옴`);}
+  check();return;
+ }
+ if(!ins(p,t)){S.info='적 주머니가 꽉 찼어요.';return;}
+ log(`넣기: ${df(t).n} → 적 ${PT[p.type]}`);spend();check();
+}
+function doPull(i){
+ const b=S.b,p=S.enemy.pouches[i];
+ if(p.type==='hash'){S.info='서랍은 잠겨 있어 뜯을 수 없어요. 같은 속성으로 충돌시키세요.';return;}
+ if(b.ap<1){S.info='행동력이 부족해요.';return;}
+ if(b.pulled[i]){S.info='뜯기는 라운드마다 주머니당 한 번이에요.';return;}
+ const t=acc(p);if(!t){S.info='뜯을 것이 없어요.';return;}
+ if(t.d==='core'){b.pulled[i]=1;t.dur--;b.ap--;log(`뜯기: 핵 내구 -1 (남은 ${Math.max(0,t.dur)})`);if(t.dur<=0)b.won=1;check();return;}
+ if(!isF(t)&&t.dur>1){b.pulled[i]=1;t.dur--;b.ap--;log(`뜯기: ${df(t).n}에 금이 감 (내구 ${t.dur})`);return;}
+ if(b.hand.length>=3){S.info='손이 가득 찼어요.';return;}
+ b.pulled[i]=1;rmAcc(p);if(!isF(t))t.dur=D[t.d].dur;b.hand.push(t);b.ap--;log(`뜯기: ${df(t).n}을 손에 넣음`);
+}
+function doTake(i){
+ const b=S.b,p=S.pouches[i],t=acc(p);
+ if(!t){S.info='비어 있어요.';return;}
+ if(t.d==='goo'){if(b.ap<2){S.info='끈적이를 떼려면 행동력 2가 필요해요.';return;}rmAcc(p);b.ap-=2;log('끈적이를 떼어 버림');return;}
+ if(b.ap<1){S.info='행동력이 부족해요.';return;}
+ if(b.hand.length>=3){S.info='손이 가득 찼어요.';return;}
+ rmAcc(p);b.hand.push(t);b.ap--;log(`꺼내기: ${df(t).n}`);
+}
+function prepLoad(i){
+ const k=S.sel;if(k==null)return;
+ const p=S.pouches[i];const t=it(S.bag[k]);t.bi=k;
+ if(!ins(p,t)){S.info='주머니가 꽉 찼어요.';return;}
+ S.loaded.push(k);S.sel=null;
+}
+function prepClear(i){const p=S.pouches[i];p.items=p.items.filter(t=>{if(df(t).sticky)return true;S.loaded=S.loaded.filter(x=>x!==t.bi);return false;});}
+// render
+const glyph=d=>`<svg viewBox="0 0 28 28" aria-hidden="true">${G[d]||G.hid}</svg>`;
+function tile(t,o={}){
+ if(!t)return`<div class="tile empty">${o.label||'빈 칸'}</div>`;
+ if(o.hid)return`<div class="tile hid ${o.acc?'acc':''}">${glyph('hid')}<span class="nm">???</span></div>`;
+ const f=df(t),pips=f.k!=='f'&&t.dur>0?`<span class="pp">${'<i></i>'.repeat(Math.min(t.dur,6))}</span>`:'';
+ const tag=o.btn?'button':'div';
+ return`<${tag} class="tile ${o.acc?'acc':''} ${o.sel?'sel':''} ${o.foe?'foe':''} ${o.cls||''}" style="--c:${f.c}" ${o.attr||''} data-info="${t.d}">${glyph(t.d)}<span><span class="nm">${f.n}</span>${pips}</span>${o.w?`<span class="w">${f.w}</span>`:''}</${tag}>`;
+}
+function outTxt(t,mine){
+ const f=df(t);
+ if(mine){if(t.d==='bomb')return'폭탄 — 나에게 6';if(t.d==='bigbomb')return'대형 폭탄 — 나에게 9';if(t.d==='poison'||t.d==='venom')return f.n+' — 나에게 3';if(t.d==='shield')return'방패 +5';if(t.d==='herb')return'약초 +5';if(f.guard)return`${f.n} 방어 +${f.guard}`;if(f.atk||f.inj==='venom')return`${f.n} → 적`;if(f.inj)return`${f.n} 체력 +2`;return f.n;}
+ if(isF(t))return`${f.n} (소모)`;
+ if(f.atk)return`${f.n} ${f.atk} 피해`;
+ if(f.inj)return`${f.n} — ${f.inj==='goo'?'끈적이':'독액'} 주입`;
+ const id=S.enemy.id;
+ if(id==='golem')return`${f.n} — 주먹을 새로 쌓음`;
+ if(id==='twins')return`${f.n} — 벽돌을 새로 쌓음`;
+ if(id==='crab')return`${f.n} — 집게를 다시 키움`;
+ if(t.d==='core'&&id==='snake')return'핵 — 몸통이 자라남';
+ if(t.d==='core'&&id==='knight')return'핵 — 방패를 다시 듦';
+ if(t.d==='core'&&id==='witch')return'핵 — 부하를 불러냄';
+ return`${f.n} (공격 없음)`;
+}
+function nextTxt(p,mine){
+ if(p.type==='hash'){const t=p.slots[p.needle];if(!t)return`<em>${KEYS[p.needle]} 서랍</em>: 이빨 생성`;if(!p.seen[p.needle])return`<em>${KEYS[p.needle]} 서랍</em>: 알 수 없음`;return`<em>${KEYS[p.needle]} 서랍</em>: ${outTxt(t,false)}`;}
+ const t=acc(p);if(!t)return'다음 배출: 없음';
+ if(mine&&t.d==='goo')return'다음 배출: <em>막힘 (끈적이)</em>';
+ const twin=!mine&&S.enemy.id==='twins'&&S.enemy.pouches.some(q=>q!==p&&empty(q));
+ return`다음 배출${twin?' ×2':''}: <em>${outTxt(t,mine)}</em>`;
+}
+function pouchHTML(p,side,i){
+ const mine=side==='me',canDrop=S.sel!=null&&(S.screen==='prep'?mine:true)&&(p.type==='hash'||!full(p));
+ const flows={stack:'↓ 넣기 · 위에서 배출 ↑',queue:'← 맨 앞 배출 · 맨 뒤 넣기 ←',heap:'무거운 것부터 배출 (숫자 = 무게)',set:'같은 종류는 하나만 · 바늘 순서로 배출'};
+ let body='';
+ if(p.type==='hash'){
+  body=`<div class="cab">${p.slots.map((t,k)=>`<div class="drawer ${k===p.needle?'nd':''}"><small><span>${KEYS[k]} 서랍</span><span>${k===p.needle?'◀ 바늘':''}</span></small>${tile(t,{hid:!p.seen[k],acc:k===p.needle,foe:t&&isF(t),label:'비었음'})}</div>`).join('')}</div>`;
+ }else if(p.type==='stack'){
+  const n=p.items.length,rows=[];
+  for(let k=p.cap-1;k>=0;k--){const t=p.items[k];rows.push(tile(t,{acc:k===n-1,hid:!mine&&t&&k<n-2,foe:!mine&&t&&isF(t)}));}
+  body=`<div class="slots v">${rows.join('')}</div>`;
+ }else{
+  const rows=[];const ai=p.type==='set'?p.needle:0;
+  for(let k=0;k<p.cap;k++){const t=p.items[k];rows.push(tile(t,{acc:t&&k===ai,foe:!mine&&t&&isF(t),w:p.type==='heap'}));}
+  body=`<div class="slots h">${rows.join('')}</div>`;
+ }
+ const cnt=p.type==='hash'?'':`<small>${p.items.length}/${p.cap}</small>`;
+ let btn='';
+ if(S.screen==='battle'){
+  btn=mine?`<div class="btns"><button class="btn ghost" data-act="take" data-i="${i}" ${S.b.ap<1?'disabled':''}>꺼내기 · 1</button></div>`
+   :(p.type==='hash'?'':`<div class="btns"><button class="btn ghost" data-act="pull" data-i="${i}" ${S.b.ap<1||S.b.pulled[i]?'disabled':''}>뜯기 · 1</button></div>`);
+ }else if(S.screen==='prep'&&mine)btn=`<div class="btns"><button class="btn ghost" data-act="clear" data-i="${i}">비우기</button></div>`;
+ const nx=S.screen==='battle'||!mine?`<div class="nxt">${nextTxt(p,mine)}</div>`:'';
+ return`<div class="pouch ${canDrop?'drop':''}" data-act="put" data-side="${side}" data-i="${i}"><div class="ph"><b>${PT[p.type]}</b>${cnt}</div><div class="flow">${flows[p.type]||''}</div>${body}${nx}${btn}</div>`;
+}
+function headerHTML(){
+ const blk=S.b&&S.b.block?`<span class="blk">방어 ${S.b.block}</span>`:'';
+ const fl=S.screen==='title'?'':`<span class="floor">${Math.min(S.floor+1,PATH.length)} / ${PATH.length}층</span>`;
+ const hp=S.screen==='title'?'':`<div class="hp ${S.b&&S.b.shake?'hit':''}"><span class="gold">금화 ${S.gold}</span><span>체력 ${S.hp}/${S.maxHp}</span><div class="bar"><b style="width:${100*S.hp/S.maxHp}%"></b></div>${blk}</div>`;
+ return`<header><h1>주머니 대결</h1>${fl}${hp}</header>`;
+}
+function enemyHTML(){
+ const e=EN[S.enemy.id],tag=e.boss?'보스':e.elite?'엘리트':'';
+ return`<section class="side enemy"><div class="sprite">${SPR[S.enemy.id]}</div><div><p class="ename">${e.name}${tag?`<small>${tag}</small>`:''}</p><p class="hint">${e.hint}</p><div class="prow">${S.enemy.pouches.map((p,i)=>pouchHTML(p,'en',i)).join('')}</div></div></section>`;
+}
+const myHTML=()=>`<section class="side"><div class="ph" style="margin-bottom:8px"><b>내 주머니</b><small>라운드 끝에 각 주머니가 하나씩 배출해요</small></div><div class="prow">${S.pouches.map((p,i)=>pouchHTML(p,'me',i)).join('')}</div></section>`;
+function infoHTML(){
+ if(S.info)return S.info;
+ if(S.sel!=null)return S.screen==='prep'?'<b>장전:</b> 넣을 내 주머니를 누르세요.':'<b>넣기:</b> 적 주머니나 내 주머니를 누르세요. 같은 물건을 다시 누르면 취소.';
+ return S.screen==='prep'?'소지품을 누른 뒤 주머니를 눌러 장전하세요. 장전하지 않은 소지품은 전투 중 하나씩 보급돼요.':'손의 물건을 눌러 넣을 곳을 고르거나, 뜯기·꺼내기를 쓰세요. 물건을 누르면 설명이 나와요.';
+}
+const pathHTML=()=>`<div class="path">${PATH.map((n,k)=>{const lbl=n.length>1?n.map(x=>NODE[x]).join('/'):NODE[n[0]];return`<i class="${k<S.floor?'done':k===S.floor?'now':''} ${n[0]==='boss'||n[0]==='final'?'boss':''}">${k+1}. ${lbl}</i>`;}).join('')}</div>`;
+const rules=`<details class="rules"><summary>규칙 요약</summary><ul>
+<li>라운드마다 행동력 3. <b>뜯기</b>는 적 주머니 입구의 부위에 금을 내거나 손으로 가져와요(라운드마다 주머니당 1번). <b>넣기</b>는 손의 물건을 아무 주머니에 넣어요. <b>꺼내기</b>는 내 주머니 입구의 물건을 손으로 가져와요.</li>
+<li>턴을 마치면 적 주머니가 먼저 하나씩 배출하고, 그다음 내 주머니가 각각 하나씩 배출해요. 배출 효과는 주머니 주인이 받아요.</li>
+<li>적 부위는 배출돼도 남아서 계속 행동하지만, 내가 넣은 물건은 배출되면 소모돼요. 그래서 적 스택 위에 돌멩이를 얹으면 공격이 한 턴 묻혀요.</li>
+<li>적 주머니 속 폭탄이 배출되면 다음 노출 부위 내구 -2. 핵의 내구를 0으로 만들면 승리.</li>
+<li>18라운드부터 적이 격노해서 라운드마다 피해가 점점 커져요.</li>
+<li>손은 3칸. 라운드 끝에 손에 폭탄이 남아 있으면 터져요. 매 라운드 시작에 장전하지 않은 소지품이 1개 보급돼요.</li>
+<li>전투에서 손이나 주머니에 남긴 적 부위는 전리품으로 소지품에 들어가요. 끈적이는 다음 전투까지 눌어붙어요.</li></ul></details>`;
+const opt=(act,id,title,sub,extra='',dis=false)=>`<button class="opt" data-act="${act}" data-id="${id}" ${dis?'disabled':''}><b>${title}</b>${extra}<span>${sub}</span></button>`;
+function render(){
+ const a=document.getElementById('app');
+ if(S.screen==='title'){
+  const best=loadBest();
+  a.innerHTML=headerHTML()+`<section class="hero"><div><h2>넣고, 뜯고, 터뜨려라</h2><p>적의 몸은 주머니예요. 스택 골렘은 맨 위부터, 큐 뱀은 맨 앞부터, 힙 게는 가장 무거운 것부터 움직여요. 그 순서를 읽고 폭탄을 밀어 넣어 핵을 부수세요.</p><p>8층짜리 길을 따라 전투, 상점, 휴식, 이벤트를 고르며 마지막 거울 마녀까지 가면 승리예요.</p><div class="btns"><button class="btn go" data-act="new">새 런 시작</button>${best?`<span class="note">최고 기록: ${best.floor}층 도달 · 클리어 ${best.wins}회</span>`:''}</div></div><div>${SPR.mimic}</div></section>${rules}`;return;
+ }
+ if(S.screen==='win'||S.screen==='lose'){
+  const w=S.screen==='win';
+  a.innerHTML=headerHTML()+`<div class="center"><h2>${w?'거울 마녀를 깨뜨렸다!':'쓰러졌다…'}</h2><p class="hint">${w?`남은 체력 ${S.hp}, 금화 ${S.gold}, 쓰러뜨린 적 ${S.kills}. 소지품 ${S.bag.length}개와 주머니 ${S.pouches.length}개로 런을 마쳤어요.`:`${S.floor+1}층에서 ${S.enemy?EN[S.enemy.id].name:'적'}에게 졌어요. 쓰러뜨린 적 ${S.kills}.`}</p><div class="btns" style="justify-content:center"><button class="btn go" data-act="new">새 런 시작</button><button class="btn ghost" data-act="title">처음으로</button></div></div>`;return;
+ }
+ if(S.screen==='map'){
+  const ch=PATH[S.floor];
+  const desc={battle:'일반 적과 싸워요. 금화와 물건 보상.',elite:'강한 적. 주머니 강화 보상.',shop:'금화로 물건과 강화를 사요.',rest:'체력을 회복하거나 소지품을 정리해요.',event:'무슨 일이 생길지 몰라요.',boss:'1막 보스 미믹 서랍장.',final:'최종 보스 거울 마녀.'};
+  a.innerHTML=headerHTML()+`${pathHTML()}<div class="center"><h2>${S.floor+1}층 — 어디로 갈까?</h2><div class="opts">${ch.map(k=>opt('go',k,NODE[k],desc[k])).join('')}</div></div>${myHTML()}<section class="side" style="margin-top:14px"><div class="ph"><b>소지품 ${S.bag.length}개</b></div><div class="bag">${S.bag.map(d=>tile({d,dur:D[d].dur||0})).join('')}</div></section><p class="info">${S.info||'물건을 누르면 설명이 나와요.'}</p>`;return;
+ }
+ if(S.screen==='reward'){
+  const r=S.rw;
+  const head=`<h2>${EN[S.enemy.id].name} 격파</h2><p class="hint">금화 +${r.gold}${r.loot.length?` · 전리품: ${r.loot.join(', ')} → 소지품에 추가`:''}${r.boss?' · 보스 격파로 최대 체력 +6, 체력 모두 회복':''}</p>`;
+  const body=r.step==='big'?`<p class="ename">강화를 하나 고르세요</p><div class="opts">${r.big.map(o=>opt('reward',o.id,o.t,o.s)).join('')}</div>`
+   :`<p class="ename">소지품에 넣을 물건을 고르세요</p><div class="opts">${r.items.map(o=>opt('reward',o.id,o.t,o.s,tile({d:o.d}))).join('')}${opt('reward','skip','건너뛰기','소지품을 가볍게 유지해요.')}</div>`;
+  a.innerHTML=headerHTML()+pathHTML()+`<div class="center">${head}${body}</div>`;return;
+ }
+ if(S.screen==='shop'){
+  const lbl={pouch:['새 주머니','무작위 종류의 용량 4 주머니.'],cap:['주머니 확장','모든 주머니 용량 +1.'],clean:['세척','모든 주머니의 끈적이를 떼어내요.'],heal:['물약','체력 +10.']};
+  a.innerHTML=headerHTML()+pathHTML()+`<div class="center"><h2>떠돌이 상점</h2><p class="hint">금화 ${S.gold}개가 있어요.</p><div class="opts">${S.shop.map((o,i)=>{const [t,s]=o.k==='item'?[D[o.d].n,D[o.d].d]:lbl[o.k];return opt('buy',i,t+(o.sold?' (판매됨)':''),s,`${o.k==='item'?tile({d:o.d}):''}<span class="price">${o.price} 금화</span>`,o.sold||S.gold<o.price);}).join('')}</div><button class="btn go" data-act="leave">떠나기</button><p class="info">${S.info}</p></div>${myHTML()}`;return;
+ }
+ if(S.screen==='rest'){
+  a.innerHTML=headerHTML()+pathHTML()+(S.thin?`<div class="center"><h2>무엇을 버릴까?</h2><p class="hint">소지품에서 하나를 영영 버려요. 보급이 더 예측 가능해져요.</p></div><div class="bag">${S.bag.map((d,k)=>tile({d,dur:D[d].dur||0},{btn:1,attr:`data-act="thin" data-k="${k}"`})).join('')}</div>`
+   :`<div class="center"><h2>모닥불</h2><p class="hint">잠깐 쉬어 갈 수 있어요.</p><div class="opts">${opt('rest','sleep','잠자기',`체력 ${Math.ceil(S.maxHp*.35)} 회복.`)}${opt('rest','thin','짐 정리','소지품에서 하나를 버려요.')}</div></div>`);return;
+ }
+ if(S.screen==='event'){
+  const e=S.event;
+  a.innerHTML=headerHTML()+pathHTML()+`<div class="center"><h2>${e.t}</h2><p class="hint">${e.s}</p><div class="opts">${e.o.map(o=>opt('event',o.id,o.t,o.s,'',o.need&&S.gold<o.need)).join('')}</div></div>`;return;
+ }
+ if(S.screen==='prep'){
+  const bag=S.bag.map((d,k)=>{const used=S.loaded.includes(k),part=D[d].k!=='f';return tile({d,dur:D[d].dur||0},{btn:1,sel:S.sel===k,cls:used?'used':'',attr:`data-act="bag" data-k="${k}" ${used?'disabled':''}`});}).join('');
+  a.innerHTML=headerHTML()+`<div class="arena">${enemyHTML()}<section class="mid"><div><div class="hand" style="margin-bottom:8px"><span>짐 싸기 — 소지품</span></div><div class="bag">${bag}</div></div><div class="btns"><button class="btn go" data-act="start">전투 시작</button></div><div class="info">${infoHTML()}</div></section>${myHTML()}</div>${rules}`;return;
+ }
+ const b=S.b;
+ const hand=[0,1,2].map(k=>b.hand[k]?tile(b.hand[k],{btn:1,sel:S.sel===k,attr:`data-act="hand" data-k="${k}"`}):tile(null,{label:'손'})).join('');
+ const ap=[0,1,2].map(k=>`<i class="${k<b.ap?'':'off'}"></i>`).join('');
+ a.innerHTML=headerHTML()+`<div class="arena">${enemyHTML()}<section class="mid"><div class="hand"><span>손</span>${hand}</div><div class="btns"><div class="ap">행동력 ${ap}</div><button class="btn go" data-act="end">턴 종료</button></div><div class="info">${infoHTML()}</div></section><div class="grid2">${myHTML()}<section class="side"><div class="ph"><b>${b.round}라운드 기록</b></div><ul class="log">${b.log.slice(0,16).map(m=>`<li>${m}</li>`).join('')}</ul></section></div></div>${rules}`;
+ b.shake=0;
+}
+document.addEventListener('click',e=>{
+ const el=e.target.closest('[data-act],[data-info]');if(!el||el.disabled)return;
+ const act=el.dataset.act,i=+el.dataset.i,k=+el.dataset.k,id=el.dataset.id;
+ S.info='';
+ if(act==='hand'||act==='bag'){S.sel=S.sel===k?null:k;if(S.sel!=null){const f=D[act==='hand'?S.b.hand[k].d:S.bag[k]];S.info=`<b>${f.n}</b> — ${f.d}`;}}
+ else if(act==='pull')doPull(i);
+ else if(act==='take')doTake(i);
+ else if(act==='clear')prepClear(i);
+ else if(act==='end')endTurn();
+ else if(act==='start')startBattle();
+ else if(act==='go')enterNode(id);
+ else if(act==='reward')reward(id);
+ else if(act==='buy')buy(+id);
+ else if(act==='leave')nextFloor();
+ else if(act==='rest')restPick(id);
+ else if(act==='thin')thinOut(k);
+ else if(act==='event')eventPick(id);
+ else if(act==='new'){newRun();}
+ else if(act==='title'){newRun();S.screen='title';}
+ else{
+  const pe=e.target.closest('.pouch');
+  if(pe&&S.sel!=null&&(S.screen==='prep'||S.screen==='battle')){
+   if(S.screen==='prep'){if(pe.dataset.side==='me')prepLoad(+pe.dataset.i);}
+   else doPut(pe.dataset.side,+pe.dataset.i);
+  }else if(el.dataset.info){const f=D[el.dataset.info];S.info=`<b>${f.n}</b> — ${f.d}`;}
+ }
+ render();
+ if(['go','reward','leave','event','rest','start','new'].includes(act))scrollTo(0,0);
+});
+function start(d){if(d&&d.screen)S=d;else{newRun();S.screen='title';}window.claude?.hot?.snapshot?.(()=>S);render();}
+const h=window.claude?.hot;
+if(h?.ready)h.ready(start);else start(h?.data??{});
+}
+</script>
+</body>
+</html>
